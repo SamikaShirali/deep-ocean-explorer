@@ -1,0 +1,947 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deep Ocean Explorer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --cyan: #55eaff;
+  --blue: #087eaa;
+  --deep: #020d20;
+  --panel: rgba(5, 31, 55, .82);
+  --white: #e9faff;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+body {
+  background:#020b19;
+  color:var(--white);
+  font-family:Poppins,sans-serif;
+  overflow-x:hidden;
+}
+body::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-2;
+  background:
+    radial-gradient(ellipse at 15% 20%,#06476b 0,transparent 40%),
+    radial-gradient(ellipse at 85% 70%,#071e50 0,transparent 45%),
+    linear-gradient(#031a35,#010611);
+}
+/* Subtle moving water replaces the old floating background stars. */
+#water-bg {
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 18% 24%,rgba(20,151,180,.18),transparent 42%),
+    radial-gradient(ellipse at 82% 72%,rgba(20,83,150,.20),transparent 46%),
+    linear-gradient(180deg,#052b49 0%,#03172e 48%,#010916 100%);
+}
+#water-bg::before,
+#water-bg::after {
+  content:"";
+  position:absolute;
+  inset:-35%;
+  pointer-events:none;
+  background:repeating-linear-gradient(
+    172deg,
+    transparent 0 34px,
+    rgba(105,224,245,.035) 35px,
+    transparent 38px 72px
+  );
+  filter:blur(9px);
+  animation:waterFlow 24s ease-in-out infinite alternate;
+}
+#water-bg::after {
+  opacity:.55;
+  background:radial-gradient(ellipse at 50% 50%,rgba(45,183,211,.13),transparent 58%);
+  filter:blur(28px);
+  animation-duration:32s;
+  animation-direction:alternate-reverse;
+}
+@keyframes waterFlow {
+  0% { transform:translate3d(-3%,-2%,0) rotate(-2deg) scale(1); }
+  50% { transform:translate3d(2%,2%,0) rotate(1deg) scale(1.06); }
+  100% { transform:translate3d(-1%,4%,0) rotate(-1deg) scale(1.03); }
+}
+header {
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  z-index:20;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:15px 5%;
+  background:rgba(1,12,28,.82);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid #3ce5ff30;
+}
+.logo {
+  font-family:Orbitron,sans-serif;
+  font-size:17px;
+  font-weight:800;
+  color:var(--cyan);
+  letter-spacing:2px;
+}
+nav { display:flex; gap:18px; flex-wrap:wrap; }
+nav a {
+  color:#c9eefa;
+  text-decoration:none;
+  font-size:12px;
+  transition:.3s;
+}
+nav a:hover { color:var(--cyan); }
+#progress {
+  position:fixed;
+  top:0;
+  left:0;
+  height:3px;
+  width:0;
+  background:var(--cyan);
+  z-index:30;
+  box-shadow:0 0 12px var(--cyan);
+}
+#depthBox {
+  position:fixed;
+  right:18px;
+  bottom:20px;
+  z-index:20;
+  background:#041c32e8;
+  border:1px solid #4ceaff80;
+  border-radius:12px;
+  padding:12px 16px;
+  font-family:Orbitron,sans-serif;
+  font-size:12px;
+  box-shadow:0 0 20px #00d9ff22;
+}
+#depthValue { color:var(--cyan); font-size:17px; }
+.hero {
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  padding:110px 20px 70px;
+  background:
+    linear-gradient(180deg,#063b60aa,#021126cc 85%),
+    url("https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1800") center/cover;
+}
+.hero::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(transparent 60%,#020b19);
+}
+.hero-content { position:relative; z-index:2; max-width:850px; }
+.eyebrow {
+  color:var(--cyan);
+  letter-spacing:5px;
+  font-size:12px;
+  margin-bottom:20px;
+  font-family:Orbitron,sans-serif;
+}
+.hero h1 {
+  font-family:Orbitron,sans-serif;
+  font-size:clamp(38px,7vw,76px);
+  line-height:1.15;
+  text-shadow:0 0 35px #29dfff70;
+  margin-bottom:22px;
+}
+.hero h1 span { color:var(--cyan); }
+.hero p {
+  color:#c2e7f5;
+  max-width:650px;
+  margin:auto;
+  line-height:1.9;
+  font-size:15px;
+}
+.primary-btn {
+  display:inline-block;
+  margin-top:32px;
+  padding:13px 27px;
+  border:1px solid var(--cyan);
+  border-radius:30px;
+  color:#00121e;
+  background:var(--cyan);
+  font-weight:700;
+  text-decoration:none;
+  transition:.3s;
+}
+.primary-btn:hover {
+  background:transparent;
+  color:var(--cyan);
+  box-shadow:0 0 25px #36dfff70;
+}
+.zone {
+  position:relative;
+  min-height:1050px;
+  padding:110px 7% 100px;
+  overflow:hidden;
+  isolation:isolate;
+  border-top:1px solid #4bdfff24;
+}
+.zone::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 50% 50%,var(--glow),transparent 75%);
+}
+.zone.sunlight { --glow:#075b7660; background:linear-gradient(#032b49,#042039); }
+.zone.twilight { --glow:#102f8260; background:linear-gradient(#041b3d,#07142f); }
+.zone.midnight { --glow:#17226a50; background:linear-gradient(#050e2b,#080d26); }
+.zone.abyss { --glow:#153d6c55; background:linear-gradient(#050d25,#061426); }
+.zone.hadal { --glow:#30205c66; background:linear-gradient(#080c22,#100a28); }
+
+.animal-field {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:2;
+}
+.ocean-animal {
+  position:absolute;
+  width:clamp(78px,9vw,132px);
+  height:clamp(66px,7.5vw,108px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  pointer-events:auto;
+  cursor:pointer;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(25,133,164,.20),rgba(2,20,38,.05) 68%,transparent 76%);
+  filter:drop-shadow(0 0 12px #53dfff70);
+  opacity:.88;
+  transform-origin:center;
+  will-change:left,top,transform;
+  transition:filter .3s,opacity .3s;
+}
+.ocean-animal:hover {
+  opacity:1;
+  filter:drop-shadow(0 0 22px #69f4ff);
+  z-index:10;
+}
+.ocean-animal img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  border-radius:50%;
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 48%,rgba(0,0,0,.92) 63%,transparent 82%);
+  mask-image:radial-gradient(ellipse at center,#000 48%,rgba(0,0,0,.92) 63%,transparent 82%);
+  user-select:none;
+  -webkit-user-drag:none;
+}
+.ocean-animal.photo-unavailable::after {
+  content:"PHOTO LOADING";
+  color:#b9eefa;
+  font:8px Orbitron,sans-serif;
+  letter-spacing:1px;
+}
+.animal-body { animation:bodyFloat 3s ease-in-out infinite alternate; }
+.fish-tail { transform-box:fill-box; transform-origin:left center; animation:tailMove .7s ease-in-out infinite alternate; }
+.fin { transform-box:fill-box; transform-origin:center; animation:finMove .8s ease-in-out infinite alternate; }
+.jelly-bell { transform-box:fill-box; transform-origin:center; animation:jellyPulse 2s ease-in-out infinite; }
+.tentacle { transform-box:fill-box; transform-origin:top center; animation:tentacleMove 1.7s ease-in-out infinite alternate; }
+@keyframes bodyFloat { from{transform:translateY(-4px)}to{transform:translateY(5px)} }
+@keyframes tailMove { from{transform:rotate(-20deg)}to{transform:rotate(20deg)} }
+@keyframes finMove { from{transform:rotate(-12deg)}to{transform:rotate(12deg)} }
+@keyframes jellyPulse { 0%,100%{transform:scaleX(1) scaleY(1)}50%{transform:scaleX(.9) scaleY(1.12)} }
+@keyframes tentacleMove { from{transform:rotate(-12deg)}to{transform:rotate(12deg)} }
+
+.zone-content {
+  position:relative;
+  z-index:4;
+  max-width:1100px;
+  margin:auto;
+  pointer-events:none;
+}
+.zone-content > * { pointer-events:auto; }
+.zone-heading { max-width:650px; }
+.zone-label {
+  color:var(--cyan);
+  font-family:Orbitron,sans-serif;
+  font-size:12px;
+  letter-spacing:4px;
+  margin-bottom:15px;
+}
+.zone h2 {
+  font-family:Orbitron,sans-serif;
+  font-size:clamp(30px,5vw,50px);
+  margin-bottom:18px;
+  text-shadow:0 0 20px #35cfff45;
+}
+.zone-intro {
+  color:#b9d9e9;
+  line-height:1.9;
+  font-size:14px;
+  max-width:650px;
+}
+.zone-layout {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:35px;
+  margin-top:55px;
+  align-items:stretch;
+}
+.info-panel,.scene-panel {
+  background:var(--panel);
+  border:1px solid #54dfff35;
+  border-radius:18px;
+  padding:25px;
+  backdrop-filter:blur(10px);
+  box-shadow:0 10px 40px #0004;
+}
+.info-panel h3,.scene-panel h3 {
+  font-family:Orbitron,sans-serif;
+  font-size:16px;
+  color:var(--cyan);
+  margin-bottom:15px;
+}
+.info-panel p {
+  color:#c0dbe9;
+  font-size:13px;
+  line-height:1.9;
+  margin-bottom:15px;
+}
+.stats {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-top:20px;
+}
+.stat {
+  padding:14px 8px;
+  background:#0b3852a8;
+  border-radius:10px;
+  text-align:center;
+  border:1px solid #4ceaff25;
+}
+.stat strong {
+  display:block;
+  color:var(--cyan);
+  font-family:Orbitron,sans-serif;
+  font-size:15px;
+}
+.stat span { font-size:10px; color:#b9d8e7; }
+.scene-panel {
+  min-height:310px;
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  background:
+    linear-gradient(0deg,#001426ee,transparent 80%),
+    radial-gradient(ellipse at 50% 25%,#167e9c55,transparent 65%),
+    #03172b;
+}
+.scene-panel::before {
+  content:"";
+  position:absolute;
+  width:220px;
+  height:220px;
+  border-radius:50%;
+  background:#5deaff12;
+  filter:blur(35px);
+  top:10%;
+  left:20%;
+}
+.scene-panel p {
+  position:relative;
+  z-index:1;
+  color:#b9dbe9;
+  line-height:1.8;
+  font-size:13px;
+}
+
+/* Real animal photographs inside each zone's existing scene box */
+.zone-photo {
+  position:relative;
+  z-index:1;
+  width:100%;
+  height:190px;
+  margin:8px 0 14px;
+  overflow:hidden;
+  border-radius:13px;
+  border:1px solid #63eaff70;
+  box-shadow:0 8px 28px #0007, 0 0 18px #35dfff20;
+  animation:photoBob 4.8s ease-in-out infinite;
+  transform:translateZ(0);
+}
+.zone-photo img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  filter:saturate(1.08) contrast(1.04);
+}
+.zone-photo::after {
+  content:"";
+  position:absolute;
+  inset:45% 0 0;
+  background:linear-gradient(transparent,rgba(0,10,24,.78));
+  pointer-events:none;
+}
+.zone-photo span {
+  position:absolute;
+  z-index:2;
+  left:13px;
+  right:13px;
+  bottom:10px;
+  color:#e8fbff;
+  font-family:Orbitron,sans-serif;
+  font-size:10px;
+  letter-spacing:1.2px;
+  text-shadow:0 2px 8px #00101c;
+}
+@keyframes photoBob {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-11px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .zone-photo { animation:none; }
+}
+.fact {
+  margin-top:25px;
+  padding:20px;
+  border-left:3px solid var(--cyan);
+  background:#0a3650a0;
+  border-radius:0 12px 12px 0;
+}
+.fact strong {
+  display:block;
+  color:var(--cyan);
+  margin-bottom:8px;
+}
+.fact p { color:#c4dfeb; font-size:13px; line-height:1.8; }
+.science-toggle {
+  margin-top:20px;
+  background:transparent;
+  border:1px solid #4be7ff80;
+  color:var(--cyan);
+  padding:11px 17px;
+  border-radius:25px;
+  cursor:pointer;
+  font-family:Poppins,sans-serif;
+}
+.science-details {
+  display:none;
+  margin-top:15px;
+  padding:18px;
+  background:#031b31;
+  border-radius:12px;
+  color:#c6e4f1;
+  font-size:13px;
+  line-height:1.8;
+}
+.science-details.open { display:block; }
+#discovery {
+  position:fixed;
+  left:18px;
+  bottom:20px;
+  z-index:20;
+  background:#041c32e8;
+  border:1px solid #4ceaff80;
+  border-radius:12px;
+  padding:12px 15px;
+  font-size:11px;
+}
+#discovery strong { color:var(--cyan); font-size:16px; }
+#animalPopup {
+  display:none;
+  position:fixed;
+  z-index:50;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:min(360px,90vw);
+  padding:25px;
+  background:#041a30f5;
+  border:1px solid var(--cyan);
+  border-radius:18px;
+  box-shadow:0 0 50px #00cfff44;
+  text-align:center;
+}
+#animalPopup h3 {
+  font-family:Orbitron,sans-serif;
+  color:var(--cyan);
+  margin-bottom:12px;
+}
+#animalPopup p { color:#c5e4f1; font-size:13px; line-height:1.8; }
+#animalPopup button {
+  margin-top:18px;
+  background:var(--cyan);
+  color:#001421;
+  border:0;
+  border-radius:20px;
+  padding:9px 20px;
+  cursor:pointer;
+  font-weight:700;
+}
+footer {
+  padding:65px 20px;
+  text-align:center;
+  background:#010914;
+  border-top:1px solid #4ceaff30;
+}
+footer h2 {
+  color:var(--cyan);
+  font-family:Orbitron,sans-serif;
+  margin-bottom:12px;
+}
+footer p { color:#91b5c8; font-size:12px; line-height:1.8; }
+#topButton {
+  position:fixed;
+  right:20px;
+  bottom:90px;
+  z-index:20;
+  border:1px solid var(--cyan);
+  color:var(--cyan);
+  background:#031c32;
+  border-radius:50%;
+  width:42px;
+  height:42px;
+  cursor:pointer;
+  font-size:18px;
+}
+@media(max-width:760px) {
+  header { padding:12px 4%; }
+  .logo { font-size:12px; }
+  nav { gap:9px; }
+  nav a { font-size:10px; }
+  .zone { padding:100px 5% 80px; min-height:1100px; }
+  .zone-layout { grid-template-columns:1fr; }
+  .stats { grid-template-columns:repeat(3,1fr); }
+  #depthBox { right:10px; bottom:12px; }
+  #discovery { left:10px; bottom:12px; }
+  .ocean-animal { width:72px; height:62px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    animation-duration:0.01ms !important;
+    animation-iteration-count:1 !important;
+    scroll-behavior:auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="water-bg" aria-hidden="true"></div>
+<div id="progress"></div>
+
+<header>
+  <div class="logo">DEEP OCEAN EXPLORER</div>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#sunlight">Sunlight</a>
+    <a href="#twilight">Twilight</a>
+    <a href="#midnight">Midnight</a>
+    <a href="#abyss">Abyss</a>
+    <a href="#hadal">Hadal</a>
+  </nav>
+</header>
+
+<section class="hero" id="home">
+  <div class="hero-content">
+    <div class="eyebrow">AN EXPEDITION INTO THE UNKNOWN</div>
+    <h1>THE <span>DEEP</span><br>BLUE</h1>
+    <p>
+      Journey beneath the ocean surface and discover extraordinary creatures,
+      mysterious ecosystems and the hidden wonders of Earth's final frontier.
+      Scroll down to descend into the depths.
+    </p>
+    <a class="primary-btn" href="#sunlight">Begin Your Descent ↓</a>
+  </div>
+</section>
+
+<main id="zones"></main>
+
+<footer>
+  <h2>THE OCEAN IS STILL WAITING</h2>
+  <p>
+    More than a journey beneath the waves, this is a discovery of life,
+    adaptation and the mysteries of our planet.
+  </p>
+  <p style="margin-top:20px">DEEP OCEAN EXPLORER · END OF EXPEDITION</p>
+</footer>
+
+<div id="depthBox">
+  CURRENT DEPTH<br>
+  <span id="depthValue">0 m</span>
+</div>
+<div id="discovery">CREATURES DISCOVERED<br><strong id="count">0 / 35</strong></div>
+<button id="topButton" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Return to surface">↑</button>
+
+<div id="animalPopup">
+  <h3 id="popupName"></h3>
+  <p id="popupFact"></p>
+  <button onclick="closePopup()">Continue Exploring</button>
+</div>
+
+<script>
+const zoneData = [
+{
+ id:"sunlight",name:"SUNLIGHT ZONE",depth:"0–200 metres",range:[0,200],
+ intro:"The upper ocean is illuminated by sunlight. It is the warmest and most familiar ocean layer, supporting enormous biodiversity and much of the ocean's photosynthetic life.",
+ description:"Sunlight reaches this zone, allowing microscopic phytoplankton and algae to photosynthesise. These organisms form the foundation of many marine food webs. Coral reefs, sea turtles, dolphins and countless fish thrive here.",
+ stats:[["200 m","Maximum depth"],["Warm","Temperature"],["Bright","Light level"]],
+ scene:"Sunlight supports photosynthesis and helps sustain food webs. Coral reefs provide shelter and feeding grounds for a huge variety of marine species.",
+ fact:"The ocean produces a significant share of the oxygen generated by photosynthetic organisms, including tiny marine phytoplankton.",
+ science:"The sunlight zone is also called the epipelagic zone. It receives enough sunlight for photosynthesis, although light intensity decreases with depth. Ocean currents and waves mix its upper waters.",
+ animals:[
+ ["Green Sea Turtle","A powerful swimmer that travels long distances and feeds on seagrass and other marine foods."],
+ ["Bottlenose Dolphin","A highly social marine mammal that uses sound to communicate and navigate."],
+ ["Clownfish","A reef fish that lives among the tentacles of certain sea anemones."],
+ ["Manta Ray","A large ray that glides through the water and filters tiny organisms from it."],
+ ["Blue Tang","A reef fish known for its bright blue colour and flattened body."],
+ ["Sea Horse","A small fish whose upright swimming posture makes it unusual among fish."],
+ ["Moon Jellyfish","A transparent jellyfish that drifts through the water using gentle bell pulses."]
+ ]
+},
+{
+ id:"twilight",name:"TWILIGHT ZONE",depth:"200–1,000 metres",range:[200,1000],
+ intro:"Sunlight fades into blue darkness. The twilight zone is a mysterious region where many animals migrate vertically and unusual adaptations help life survive.",
+ description:"Only faint sunlight reaches this layer. Photosynthesis is no longer possible, and food becomes less abundant. Many animals have large eyes, sensitive organs or bioluminescent features that help them survive.",
+ stats:[["1,000 m","Maximum depth"],["Cold","Temperature"],["Dim","Light level"]],
+ scene:"Many twilight-zone animals migrate toward the surface at night to feed, then return to deeper water during the day.",
+ fact:"The daily vertical migration of ocean organisms is one of the largest movements of life on Earth.",
+ science:"The twilight zone is also known as the mesopelagic zone. Its faint light is not enough for photosynthesis. Animals may rely on marine snow, sinking organic matter and migrating prey.",
+ animals:[
+ ["Lanternfish","A small deep-sea fish with light-producing organs along its body."],
+ ["Hatchetfish","A deep-water fish with a thin, reflective body and upward-facing eyes."],
+ ["Vampire Squid","A deep-sea cephalopod that feeds on drifting organic material."],
+ ["Siphonophore","A colony of specialised organisms that function together as one floating animal."],
+ ["Bristlemouth","A tiny fish that is among the most abundant vertebrates in the ocean."],
+ ["Glass Squid","A mostly transparent squid that can be difficult to see in dim water."],
+ ["Comb Jelly","A gelatinous animal that moves using rows of tiny beating cilia."]
+ ]
+},
+{
+ id:"midnight",name:"MIDNIGHT ZONE",depth:"1,000–4,000 metres",range:[1000,4000],
+ intro:"The midnight zone is a world of permanent darkness. Sunlight never reaches this layer, and many creatures create their own light.",
+ description:"Temperatures are cold, pressure is enormous and food is scarce. Animals often have slow metabolisms and specialised ways of finding food. Bioluminescence can help attract prey, communicate or confuse predators.",
+ stats:[["4,000 m","Maximum depth"],["Very cold","Temperature"],["None","Sunlight"]],
+ scene:"Bioluminescent flashes can appear like stars in the darkness. Some animals use glowing organs to attract prey or communicate.",
+ fact:"Many deep-sea animals produce their own light through a process called bioluminescence.",
+ science:"The midnight zone is the bathypelagic zone. It receives no sunlight. Food often arrives from above as marine snow, or comes from animals feeding on other deep-sea organisms.",
+ animals:[
+ ["Anglerfish","Some species use a glowing lure to attract prey in dark water."],
+ ["Gulper Eel","A deep-sea eel with a remarkably large mouth and expandable body."],
+ ["Giant Isopod","A large relative of woodlice that scavenges food on the deep seafloor."],
+ ["Dumbo Octopus","A deep-sea octopus that swims using ear-like fins on its head."],
+ ["Dragonfish","A deep-sea predator with specialised light-producing organs."],
+ ["Fangtooth Fish","A small deep-sea fish with unusually large teeth for its body size."],
+ ["Bigfin Squid","A rarely observed squid with long, slender arms and unusual posture."]
+ ]
+},
+{
+ id:"abyss",name:"ABYSSAL ZONE",depth:"4,000–6,000 metres",range:[4000,6000],
+ intro:"The abyssal zone is a vast, cold and dark region close to the ocean floor. Life here survives under crushing pressure and limited food supplies.",
+ description:"The seafloor is covered with soft sediments, and animals must cope with extreme conditions. Many organisms are adapted to slow growth and efficient use of scarce food.",
+ stats:[["6,000 m","Maximum depth"],["Near freezing","Temperature"],["Extreme","Pressure"]],
+ scene:"Abyssal plains stretch across enormous areas of the seafloor. Sea cucumbers and other animals move slowly over the sediment.",
+ fact:"The abyssal plains are among the largest habitats on Earth, yet much of their biodiversity remains poorly understood.",
+ science:"The abyssal zone is the abyssopelagic region. It lies above the hadal trenches and is characterised by very high pressure, low temperatures and no sunlight.",
+ animals:[
+ ["Sea Pig","A deep-sea sea cucumber that moves across the seafloor feeding on organic material."],
+ ["Tripod Fish","A fish that can rest on long fin rays above the seafloor."],
+ ["Dumbo Octopus","A deep-sea octopus that uses ear-like fins to move through the water."],
+ ["Sea Cucumber","A soft-bodied animal that helps recycle nutrients in seafloor sediments."],
+ ["Grenadier Fish","A deep-sea fish that often feeds near the ocean floor."],
+ ["Deep-sea Shrimp","A crustacean adapted to cold, dark deep-water habitats."],
+ ["Brittle Star","A relative of starfish with long flexible arms used for movement and feeding."]
+ ]
+},
+{
+ id:"hadal",name:"HADAL ZONE",depth:"6,000–11,000 metres",range:[6000,11000],
+ intro:"The deepest ocean trenches form the hadal zone. It is one of the most extreme environments on the planet, yet life has found ways to survive here.",
+ description:"The hadal zone exists mainly in deep ocean trenches. Pressure is extraordinary, temperatures are cold and food is limited. Specialised organisms survive in sediments and deep trench waters.",
+ stats:[["11,000 m","Approx. maximum"],["Near freezing","Temperature"],["Extreme","Pressure"]],
+ scene:"Deep trenches create isolated habitats. Scientists continue to discover organisms adapted to life in these extraordinary environments.",
+ fact:"Some hadal snailfish have been recorded living at depths of several thousand metres.",
+ science:"The hadal zone includes ocean waters deeper than 6,000 metres. The deepest known ocean point is in the Challenger Deep within the Mariana Trench. Research is difficult because of the extreme pressure.",
+ animals:[
+ ["Hadal Snailfish","A soft-bodied fish adapted to the extreme pressure of deep ocean trenches."],
+ ["Amphipod","A small crustacean found in deep-sea trenches and other marine environments."],
+ ["Hadal Sea Cucumber","A deep-sea animal that feeds on organic material in trench sediments."],
+ ["Xenophyophore","A giant single-celled organism found in some deep-sea environments."],
+ ["Deep-sea Isopod","A crustacean adapted to life in cold, deep waters."],
+ ["Trench Worm","A small invertebrate living in deep-sea sediments."],
+ ["Foraminiferan","A single-celled organism that can build a protective shell."]
+ ]
+}
+];
+
+const zones = document.getElementById("zones");
+const discovered = new Set();
+const creatureColors = ["#57eaff","#8ee9ff","#8caeff","#b9a4ff","#6ef3d0","#e2baff","#a4dcff"];
+
+const zonePhotos = {
+  sunlight: {
+    src: "https://gimon-guide.com/uploads/section_20260403_213308_69cfb384ac3d5.png",
+    alt: "Green sea turtle swimming above a colourful coral reef",
+    caption: "GREEN SEA TURTLE · CORAL REEF"
+  },
+  twilight: {
+    src: "https://www.whoi.edu/wp-content/uploads/2019/03/Caiger_collage-1.jpg",
+    alt: "Photographs of twilight-zone fish and transparent deep-sea squid",
+    caption: "LANTERNFISH · GLASS SQUID · TWILIGHT LIFE"
+  },
+  midnight: {
+    src: "https://mundoincrivelbr.com.br/images/mundo-animal/criaturas-das-profundezas-do-oceano.webp",
+    alt: "Deep-sea anglerfish, squid and jellyfish in dark water",
+    caption: "ANGLERFISH · SQUID · DEEP-SEA LIFE"
+  },
+  abyss: {
+    src: "https://allthatsinteresting.com/thumb/1500.790.https%3A/allthatsinteresting.com/wordpress/wp-content/uploads/2020/08/sea-pig-on-the-seafloor-featured.jpg",
+    alt: "Sea pig moving over the deep ocean floor",
+    caption: "SEA PIG · ABYSSAL SEAFLOOR"
+  },
+  hadal: {
+    src: "https://emiter.com.mk/sites/default/files/sliki/napis_web/2023/04/emiter_riba_01_04-2023.png",
+    alt: "Pale hadal snailfish recorded in a deep ocean trench",
+    caption: "HADAL SNAILFISH · OCEAN TRENCH"
+  }
+};
+
+// Fetch real animal photographs from Wikimedia Commons. If a Commons photo
+// is unavailable, use the matching Wikipedia article thumbnail as a fallback.
+async function findAnimalPhoto(animalName) {
+  const commonsParams = new URLSearchParams({
+    action:"query", format:"json", origin:"*",
+    generator:"search", gsrsearch:animalName,
+    gsrnamespace:"6", gsrlimit:"8",
+    prop:"imageinfo", iiprop:"url", iiurlwidth:"480"
+  });
+  try {
+    const response = await fetch("https://commons.wikimedia.org/w/api.php?" + commonsParams);
+    if (response.ok) {
+      const data = await response.json();
+      const pages = Object.values(data.query?.pages || {});
+      const usable = pages.find(page =>
+        page.imageinfo?.[0]?.thumburl &&
+        !/logo|icon|map|diagram|flag|coat.of.arms/i.test(page.title)
+      );
+      if (usable) return {url:usable.imageinfo[0].thumburl, source:"Wikimedia Commons"};
+    }
+  } catch (error) {
+    // Continue to the Wikipedia fallback below.
+  }
+
+  const wikiParams = new URLSearchParams({
+    action:"query", format:"json", origin:"*",
+    generator:"search", gsrsearch:animalName + " animal",
+    gsrnamespace:"0", gsrlimit:"5",
+    prop:"pageimages", piprop:"thumbnail", pithumbsize:"480"
+  });
+  try {
+    const response = await fetch("https://en.wikipedia.org/w/api.php?" + wikiParams);
+    if (response.ok) {
+      const data = await response.json();
+      const pages = Object.values(data.query?.pages || {});
+      const usable = pages.find(page => page.thumbnail?.source);
+      if (usable) return {url:usable.thumbnail.source, source:"Wikipedia"};
+    }
+  } catch (error) {
+    // The creature remains discoverable even if an external photo service is offline.
+  }
+  return null;
+}
+
+const animalPhotoCache = new Map();
+async function setAnimalPhoto(animalName, image, creature) {
+  if (!animalPhotoCache.has(animalName)) {
+    animalPhotoCache.set(animalName, findAnimalPhoto(animalName));
+  }
+  const photo = await animalPhotoCache.get(animalName);
+  if (photo && image.isConnected) {
+    image.src = photo.url;
+    image.dataset.source = photo.source;
+    image.alt = animalName + " photograph";
+    creature.classList.remove("photo-unavailable");
+  } else if (image.isConnected) {
+    creature.classList.add("photo-unavailable");
+    creature.title = animalName + " — photo could not be loaded";
+  }
+}
+
+let animalPhotoObserver;
+if ("IntersectionObserver" in window) {
+  animalPhotoObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const image = entry.target;
+        animalPhotoObserver.unobserve(image);
+        setAnimalPhoto(image.dataset.animal, image, image.closest(".ocean-animal"));
+      }
+    });
+  }, {rootMargin:"350px 0px"});
+}
+
+
+
+function buildZone(z,zi) {
+  const section=document.createElement("section");
+  section.className="zone "+z.id;
+  section.id=z.id;
+  section.innerHTML=`
+    <div class="animal-field" aria-label="Swimming sea creatures"></div>
+    <div class="zone-content">
+      <div class="zone-heading">
+        <div class="zone-label">OCEAN DEPTH · ${z.depth}</div>
+        <h2>${z.name}</h2>
+        <p class="zone-intro">${z.intro}</p>
+      </div>
+      <div class="zone-layout">
+        <div class="info-panel">
+          <h3>ABOUT THIS WORLD</h3>
+          <p>${z.description}</p>
+          <div class="stats">
+            ${z.stats.map(s=>`<div class="stat"><strong>${s[0]}</strong><span>${s[1]}</span></div>`).join("")}
+          </div>
+          <div class="fact">
+            <strong>✦ OCEAN DISCOVERY</strong>
+            <p>${z.fact}</p>
+          </div>
+          <button class="science-toggle">Explore the Science +</button>
+          <div class="science-details">${z.science}</div>
+        </div>
+        <div class="scene-panel">
+           <h3>INSIDE THE ${z.name}</h3>
+           <div class="zone-photo">
+             <img src="${zonePhotos[z.id].src}" alt="${zonePhotos[z.id].alt}" loading="lazy">
+             <span>${zonePhotos[z.id].caption}</span>
+           </div>
+           <p>${z.scene}</p>
+        </div>
+      </div>
+    </div>`;
+  zones.appendChild(section);
+  section.querySelector(".science-toggle").addEventListener("click",e=>{
+    const details=section.querySelector(".science-details");
+    details.classList.toggle("open");
+    e.target.textContent=details.classList.contains("open")?"Hide Science −":"Explore the Science +";
+  });
+  const field=section.querySelector(".animal-field");
+  z.animals.forEach((animal,i)=>{
+    const el=document.createElement("div");
+    el.className="ocean-animal photo-unavailable";
+    const animalImage=document.createElement("img");
+    animalImage.alt=animal[0] + " photograph";
+    animalImage.dataset.animal=animal[0];
+    animalImage.decoding="async";
+    animalImage.referrerPolicy="no-referrer";
+    el.appendChild(animalImage);
+    el.setAttribute("role","button");
+    el.setAttribute("tabindex","0");
+    el.setAttribute("aria-label",animal[0]);
+    el.dataset.name=animal[0];
+    el.dataset.fact=animal[1];
+    el.dataset.zone=z.id;
+    el.style.left=(5+Math.random()*82)+"%";
+    el.style.top=(8+Math.random()*78)+"%";
+    el.style.animationDelay=(Math.random()*-4)+"s";
+    field.appendChild(el);
+    if (animalPhotoObserver) animalPhotoObserver.observe(animalImage);
+    else setAnimalPhoto(animal[0], animalImage, el);
+    el.addEventListener("click",()=>showAnimal(animal[0],animal[1],z.id+"-"+i));
+    el.addEventListener("keydown",e=>{
+      if(e.key==="Enter"||e.key===" "){
+        e.preventDefault();
+        showAnimal(animal[0],animal[1],z.id+"-"+i);
+      }
+    });
+  });
+}
+zoneData.forEach(buildZone);
+
+function showAnimal(name,fact,id) {
+  discovered.add(id);
+  document.getElementById("count").textContent=discovered.size+" / 35";
+  document.getElementById("popupName").textContent=name;
+  document.getElementById("popupFact").textContent=fact;
+  document.getElementById("animalPopup").style.display="block";
+}
+function closePopup(){document.getElementById("animalPopup").style.display="none";}
+
+/* Full-section roaming engine:
+   Every creature gets a moving destination across the whole zone.
+   The animal field covers the entire zone, not just the scene panel. */
+const movers=[];
+document.querySelectorAll(".zone").forEach(section=>{
+  section.querySelectorAll(".ocean-animal").forEach((el,index)=>{
+    movers.push({
+      el,
+      section,
+      x:parseFloat(el.style.left),
+      y:parseFloat(el.style.top),
+      startX:parseFloat(el.style.left),
+      startY:parseFloat(el.style.top),
+      targetX:Math.random()*82+5,
+      targetY:Math.random()*78+8,
+      speed:.025+Math.random()*.025,
+      pause:Math.random()*80,
+      direction:1,
+      phase:Math.random()*Math.PI*2
+    });
+  });
+});
+function animateAnimals(){
+  movers.forEach(m=>{
+    if(m.pause>0){m.pause--;return;}
+    const dx=m.targetX-m.x;
+    const dy=m.targetY-m.y;
+    const distance=Math.hypot(dx,dy);
+    if(distance<.8){
+      m.targetX=Math.random()*82+5;
+      m.targetY=Math.random()*78+8;
+      m.pause=30+Math.random()*100;
+      return;
+    }
+    m.x+=dx*m.speed;
+    m.y+=dy*m.speed;
+    const angle=Math.atan2(dy,dx);
+    m.el.style.left=m.x+"%";
+    m.el.style.top=m.y+"%";
+    m.el.style.transform=`translate(-50%,-50%) rotate(${angle*180/Math.PI}deg)`;
+  });
+  requestAnimationFrame(animateAnimals);
+}
+animateAnimals();
+
+/* Scroll depth and progress */
+function updateScroll(){
+  const scrollTop=window.scrollY;
+  const maxScroll=document.documentElement.scrollHeight-window.innerHeight;
+  const progress=maxScroll>0?scrollTop/maxScroll:0;
+  document.getElementById("progress").style.width=(progress*100)+"%";
+  const depth=Math.round(progress*11000);
+  document.getElementById("depthValue").textContent=depth.toLocaleString()+" m";
+}
+window.addEventListener("scroll",updateScroll,{passive:true});
+updateScroll();
+
+/* Clicking outside the popup closes it */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closePopup();
+});
+</script>
+</body>
+</html>
